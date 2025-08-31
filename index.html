@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Zhabari Champion League</title>
+  <style>
+    :root{
+      --glass-bg: rgba(255,255,255,0.12);
+      --glass-brd: rgba(255,255,255,0.35);
+      --text: #ffffff;
+      --accent: #0054a6;
+      --ok: #20c997;
+      --bad:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Helvetica Neue", "Noto Sans", "Liberation Sans", sans-serif;
+      background:
+        linear-gradient(180deg, rgba(0,0,32,.70), rgba(0,0,0,.70)),
+        url("https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?q=80&w=1920&auto=format&fit=crop") center/cover fixed no-repeat;
+      min-height:100vh;
+    }
+    .container{max-width:1100px; margin:0 auto; padding:20px}
+    header{
+      position:sticky; top:0; z-index:10;
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:12px 20px;
+      background:linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,.15));
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    .brand{display:flex; align-items:center; gap:12px}
+    .logoBox{width:42px; height:42px; border-radius:14px; background:#0b0b2b; display:grid; place-items:center; font-weight:800; letter-spacing:.5px}
+    .glass{
+      background:var(--glass-bg); border:1px solid var(--glass-brd);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius:20px; box-shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    .gbtn{
+      padding:10px 14px; border-radius:14px; border:1px solid var(--glass-brd);
+      background:var(--glass-bg); color:#fff; font-weight:700; cursor:pointer;
+      transition: transform .12s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .gbtn:hover{transform:translateY(-1px); background:rgba(255,255,255,.22); box-shadow:0 8px 20px rgba(0,0,0,.25)}
+    .pill{display:flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; border:1px solid var(--glass-brd); background:rgba(255,255,255,.10); cursor:pointer}
+    .pill b{font-variant-numeric: tabular-nums}
+    .inpt{width:100%; padding:12px 14px; margin:8px 0; border-radius:12px; border:1px solid var(--glass-brd); background:rgba(0,0,0,.25); color:#fff}
+    .err{color:var(--bad); display:none; font-size:14px}
+    .selectRow{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+    .teamChip{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:16px; border:1px solid var(--glass-brd); background:rgba(255,255,255,.10); min-width:210px}
+    .teamChip img{width:34px; height:34px}
+    .modal{position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.55); backdrop-filter: blur(6px); z-index:50}
+    .modalContent{width:min(1000px,94vw); padding:22px}
+    .teamsGrid{display:grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap:14px}
+    .teamCard{text-align:center; padding:14px; border-radius:16px; border:1px solid var(--glass-brd); background:rgba(255,255,255,.12); cursor:pointer; transition: transform .12s ease, background .2s}
+    .teamCard:hover{transform:translateY(-3px); background:rgba(255,255,255,.22)}
+    .teamCard img{width:70px; height:70px}
+    table{width:100%; border-collapse:collapse; overflow:hidden; border-radius:16px}
+    th,td{padding:12px 10px; border-bottom:1px solid rgba(255,255,255,.12); text-align:center}
+    thead th{background:rgba(255,255,255,.10)}
+    tbody tr{background:rgba(0,0,0,.18)}
+    tbody tr + tr{border-top:1px solid rgba(255,255,255,.08)}
+    .split{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    .sheet{position:fixed; top:0; right:0; width:min(420px, 92vw); height:100vh; transform:translateX(105%); transition:transform .25s ease; z-index:60}
+    .sheet.open{transform:translateX(0)}
+    .muted{opacity:.75; font-size:12px}
+    .fadeIn{animation:fadeIn .35s ease both}
+    @keyframes fadeIn{from{opacity:0; transform: translateY(8px)} to{opacity:1; transform:none}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logoBox glass">CL</div>
+      <div>
+        <div style="font-weight:800; letter-spacing:.5px">Zhabari Champion League</div>
+        <div style="opacity:.7; font-size:12px">FC25 – Live Manager</div>
+      </div>
+    </div>
+    <div id="topStats" class="selectRow" style="display:none">
+      <div class="pill glass" onclick="openSheet('wins')">🏆 Fitore: <b id="winsCount">0</b></div>
+      <div class="pill glass" onclick="openSheet('losses')">📉 Humbje: <b id="lossesCount">0</b></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LOGIN -->
+    <section id="loginPage" class="glass fadeIn" style="width:min(420px,92vw); margin:7vh auto; text-align:center">
+      <h2>Kyçu</h2>
+      <input id="username" class="inpt" placeholder="Username" autocomplete="off"/>
+      <input id="password" type="password" class="inpt" placeholder="Password"/>
+      <button class="gbtn" onclick="login()">Hyr</button>
+      <div id="loginError" class="err">Kredenciale të pasakta</div>
+      <div class="muted" style="margin-top:6px">Username: <b>Champion</b> • Password: <b>12345678</b></div>
+    </section>
+
+    <!-- APP -->
+    <section id="mainApp" class="fadeIn" style="display:none">
+      <div class="glass" style="padding:18px;">
+        <h2 style="margin:0 0 10px 0">Zgjedh ekipet</h2>
+        <div class="selectRow">
+          <button class="gbtn" onclick="openModal('home')">🏠 Zgjidh Home</button>
+          <div id="homeChip" class="teamChip glass" style="display:none"></div>
+          <button class="gbtn" onclick="openModal('away')">✈️ Zgjidh Away</button>
+          <div id="awayChip" class="teamChip glass" style="display:none"></div>
+          <button id="startBtn" class="gbtn" onclick="startGame()" disabled>▶️ Start Game</button>
+        </div>
+      </div>
+
+      <div id="controlsWrap" class="glass fadeIn" style="padding:18px; margin-top:14px; display:none">
+        <h3 style="margin-top:0">Rezultate Live</h3>
+        <div class="split">
+          <div>
+            <div style="font-weight:700; margin-bottom:6px" id="homeName">Home</div>
+            <div class="selectRow">
+              <button class="gbtn" onclick="addGoal('home',1)">+1</button>
+              <button class="gbtn" onclick="addGoal('home',-1)">−1</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight:700; margin-bottom:6px" id="awayName">Away</div>
+            <div class="selectRow">
+              <button class="gbtn" onclick="addGoal('away',1)">+1</button>
+              <button class="gbtn" onclick="addGoal('away',-1)">−1</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap">
+          <button class="gbtn" onclick="resetScore()">🔄 Reset Pikët</button>
+          <button class="gbtn" onclick="endGame()">✅ Mbyll Ndeshjen</button>
+        </div>
+      </div>
+
+      <div id="scoreWrap" class="glass" style="margin-top:14px; display:none"></div>
+
+      <div id="tableWrap" class="glass fadeIn" style="padding:18px; margin-top:14px;">
+        <h3 style="margin:0 0 10px 0">📊 Tabela e Renditjes</h3>
+        <div class="muted" style="margin-bottom:8px">Renditur sipas Pikëve → GD → GF</div>
+        <div id="leagueTable"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL ZGJEDHJE EKIPI -->
+  <div id="teamModal" class="modal">
+    <div class="modalContent glass fadeIn">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px">
+        <h3 style="margin:0">Zgjidh ekipin</h3>
+        <button class="gbtn" onclick="closeModal()">Mbyll</button>
+      </div>
+      <div id="teamsGrid" class="teamsGrid"></div>
+    </div>
+  </div>
+
+  <!-- SHEETS FITORE/HUMBJE -->
+  <div id="winsSheet" class="sheet">
+    <div class="glass" style="height:100%; padding:16px; overflow:auto">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+        <h3 style="margin:0">🏆 Fitoret – Renditje</h3>
+        <button class="gbtn" onclick="closeSheet('wins')">Mbyll</button>
+      </div>
+      <div id="winsList"></div>
+    </div>
+  </div>
+  <div id="lossesSheet" class="sheet">
+    <div class="glass" style="height:100%; padding:16px; overflow:auto">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+        <h3 style="margin:0">📉 Humbjet – Renditje</h3>
+        <button class="gbtn" onclick="closeSheet('losses')">Mbyll</button>
+      </div>
+      <div id="lossesList"></div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- TEAMS (logo nga Wikipedia SVG) ----------------
+    const CL_TEAMS = [
+      {name:"Real Madrid", logo:"https://upload.wikimedia.org/wikipedia/en/5/56/Real_Madrid_CF.svg"},
+      {name:"Barcelona", logo:"https://upload.wikimedia.org/wikipedia/en/4/47/FC_Barcelona_%28crest%29.svg"},
+      {name:"Bayern Munich", logo:"BayernMünchen.png"},
+      {name:"Manchester City", logo:"https://upload.wikimedia.org/wikipedia/en/e/eb/Manchester_City_FC_badge.svg"},
+      {name:"Arsenal", logo:"https://upload.wikimedia.org/wikipedia/en/5/53/Arsenal_FC.svg"},
+      {name:"Liverpool", logo:"https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg"},
+      {name:"Chelsea", logo:"https://upload.wikimedia.org/wikipedia/en/c/cc/Chelsea_FC.svg"},
+      {name:"Manchester United", logo:"https://upload.wikimedia.org/wikipedia/en/7/7a/Manchester_United_FC_crest.svg"},
+      {name:"Inter Milan", logo: "InternazionaleMilano.png"},
+      {name:"AC Milan", logo:"https://upload.wikimedia.org/wikipedia/commons/d/d0/Logo_of_AC_Milan.svg"},
+      {name:"Juventus", logo:"juventus.png"},
+      {name:"Napoli", logo:"Napoli.png"},
+      {name:"PSG", logo:"https://upload.wikimedia.org/wikipedia/en/a/a7/Paris_Saint-Germain_F.C..svg"},
+      {name:"Marseille", logo:"OlympiqueMarseille.png"},
+      {name:"Dortmund", logo:"https://upload.wikimedia.org/wikipedia/commons/6/67/Borussia_Dortmund_logo.svg"},
+      {name:"Porto", logo:"https://upload.wikimedia.org/wikipedia/en/f/f1/FC_Porto.svg"},
+      {name:"Benfica", logo:"https://upload.wikimedia.org/wikipedia/en/a/a2/SL_Benfica_logo.svg"},
+      {name:"Sporting CP", logo:"Sporting.png"},
+      {name:"Ajax", logo:"https://upload.wikimedia.org/wikipedia/en/7/79/Ajax_Amsterdam.svg"},
+      {name:"Feyenoord", logo:"Feyenoord.png"},
+      {name:"Atletico Madrid", logo:"AtleticoMadrid.png"},
+      {name:"AtalantaBC", logo:"Atalanta.png"},
+      {name:"Sevilla", logo:"Sevilla.png"},
+      {name:"Shakhtar Donetsk", logo:"ShakhtarDonetsk.png"},
+      {name:"Celtic", logo: "celtic.jpg"},
+      {name:"Galatasaray", logo:"Galatasaray.png"},
+      {name:"Newcastle", logo:"Newcastle.png"},
+      {name:"PSV Eindhoven", logo:"PSV.png"},
+      {name:"Tottenham", logo:"Tottenham.png"},
+    ];
+
+    // ---------------- STATE ----------------
+    let selecting = null; // 'home' | 'away'
+    let currentGame = null; // objekti i ndeshjes live
+    let matches = JSON.parse(localStorage.getItem('cl:matches')||'[]'); // historiku i ndeshjeve
+    let table = JSON.parse(localStorage.getItem('cl:table')||'{}'); // { TEAM: {P,W,D,L,GF,GA,GD,Pts,logo} }
+
+    // init tabelën për të gjitha ekipet
+    CL_TEAMS.forEach(t=>{
+      if(!table[t.name]){
+        table[t.name]={P:0,W:0,D:0,L:0,GF:0,GA:0,GD:0,Pts:0,logo:t.logo};
+      }
+    });
+
+    // ---------------- PAGE LOAD ----------------
+    window.addEventListener('load', () => {
+      document.getElementById('loginPage').style.display='block';
+      buildTeamsGrid();
+      renderLeagueTable();
+      updateTopStats();
+    });
+
+    // ---------------- LOGIN ----------------
+    function login(){
+      const u=document.getElementById('username').value.trim();
+      const p=document.getElementById('password').value.trim();
+      if(u==='Champion' && p==='12345678'){
+        document.getElementById('loginPage').style.display='none';
+        document.getElementById('mainApp').style.display='block';
+        document.getElementById('topStats').style.display='flex';
+      } else {
+        const e=document.getElementById('loginError'); e.style.display='block';
+      }
+    }
+
+    // ---------------- TEAM MODAL ----------------
+    function buildTeamsGrid(){
+      const grid=document.getElementById('teamsGrid'); grid.innerHTML='';
+      CL_TEAMS.forEach(t=>{
+        const card=document.createElement('div');
+        card.className='teamCard glass';
+        card.innerHTML=`<img src="${t.logo}" alt="${t.name}"><div style="margin-top:8px; font-weight:700">${t.name}</div>`;
+        card.onclick=()=>selectTeam(t);
+        grid.appendChild(card);
+      });
+    }
+    function openModal(which){ selecting=which; document.getElementById('teamModal').style.display='flex'; }
+    function closeModal(){ document.getElementById('teamModal').style.display='none'; selecting=null; }
+    function selectTeam(t){
+      const chip=document.getElementById((selecting==='home'?'home':'away')+'Chip');
+      chip.style.display='flex';
+      chip.innerHTML=`<img src="${t.logo}" alt="${t.name}"><div><div style="font-weight:800">${t.name}</div><div class="muted">Zgjedhur si ${selecting==='home'?'Home':'Away'}</div></div>`;
+      chip.dataset.team=t.name; chip.dataset.logo=t.logo;
+      closeModal();
+      const hc=document.getElementById('homeChip').dataset.team;
+      const ac=document.getElementById('awayChip').dataset.team;
+      document.getElementById('startBtn').disabled=!(hc && ac && hc!==ac);
+    }
+
+    // ---------------- MATCH FLOW ----------------
+    function startGame(){
+      const hc=document.getElementById('homeChip'), ac=document.getElementById('awayChip');
+      if(!hc.dataset.team || !ac.dataset.team || hc.dataset.team===ac.dataset.team) return;
+      currentGame={
+        home: hc.dataset.team, hLogo: hc.dataset.logo,
+        away: ac.dataset.team, aLogo: ac.dataset.logo,
+        h:0, a:0, startedAt: Date.now()
+      };
+      document.getElementById('controlsWrap').style.display='block';
+      document.getElementById('scoreWrap').style.display='block';
+      document.getElementById('homeName').innerText=currentGame.home;
+      document.getElementById('awayName').innerText=currentGame.away;
+      renderScore();
+      document.getElementById('scoreWrap').scrollIntoView({behavior:'smooth'});
+    }
+
+    function addGoal(side,val){
+      if(!currentGame) return;
+      if(side==='home'){ currentGame.h=Math.max(0,currentGame.h+val); }
+      else { currentGame.a=Math.max(0,currentGame.a+val); }
+      renderScore();
+    }
+    function resetScore(){
+      if(!currentGame) return;
+      currentGame.h=0; currentGame.a=0; renderScore();
+    }
+    function renderScore(){
+      const s=currentGame;
+      document.getElementById('scoreWrap').innerHTML = `
+        <div class="fadeIn" style="padding:16px">
+          <table class="glass">
+            <thead><tr><th>Home</th><th>Away</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>
+                  <img src="${s.hLogo}" width="60" height="60" alt="${s.home}">
+                  <div style="font-weight:800; margin-top:6px">${s.home}</div>
+                  <div style="font-size:28px; font-weight:800; margin-top:6px; color:var(--ok)">${s.h}</div>
+                </td>
+                <td>
+                  <img src="${s.aLogo}" width="60" height="60" alt="${s.away}">
+                  <div style="font-weight:800; margin-top:6px">${s.away}</div>
+                  <div style="font-size:28px; font-weight:800; margin-top:6px; color:#ffd43b">${s.a}</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    function endGame(){
+      if(!currentGame) return;
+      // finalizo ndeshjen dhe përditëso tabelën
+      applyResult(currentGame.home, currentGame.h, currentGame.away, currentGame.a);
+      matches.push({...currentGame, endedAt: Date.now()});
+      persistAll();
+      // UI reset
+      currentGame=null;
+      document.getElementById('controlsWrap').style.display='none';
+      document.getElementById('scoreWrap').innerHTML = '<div class="glass" style="padding:14px">Ndeshja u ruajt ✅ – zgjidh ekipet për lojën tjetër.</div>';
+      document.getElementById('startBtn').disabled=true;
+      document.getElementById('homeChip').style.display='none';
+      document.getElementById('awayChip').style.display='none';
+      renderLeagueTable();
+      updateTopStats();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    // ---------------- TABLE LOGIC ----------------
+    function applyResult(home, hGoals, away, aGoals){
+      const ht=table[home], at=table[away];
+      ht.P++; at.P++;
+      ht.GF+=hGoals; ht.GA+=aGoals;
+      at.GF+=aGoals; at.GA+=hGoals;
+      if(hGoals>aGoals){ ht.W++; at.L++; ht.Pts+=3; }
+      else if(hGoals<aGoals){ at.W++; ht.L++; at.Pts+=3; }
+      else { ht.D++; at.D++; ht.Pts+=1; at.Pts+=1; }
+      ht.GD=ht.GF-ht.GA; at.GD=at.GF-at.GA;
+    }
+
+    function renderLeagueTable(){
+      const rows = Object.entries(table)
+        .map(([name,t])=>({name, ...t}))
+        .sort((a,b)=> b.Pts - a.Pts || b.GD - a.GD || b.GF - a.GF);
+      const html = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th style="text-align:left; padding-left:16px">Ekipi</th>
+              <th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r,i)=>`
+              <tr style="${i===0?'background:rgba(32,201,151,.20)':''}">
+                <td>${i+1}</td>
+                <td style="text-align:left; padding-left:16px; display:flex; align-items:center; gap:10px">
+                  <img src="${r.logo}" width="22" height="22" alt="${r.name}">${r.name}
+                </td>
+                <td>${r.P}</td><td>${r.W}</td><td>${r.D}</td><td>${r.L}</td><td>${r.GF}</td><td>${r.GA}</td><td>${r.GD}</td><td><b>${r.Pts}</b></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>`;
+      document.getElementById('leagueTable').innerHTML=html;
+      // përditëso listat Wins/Losses
+      const byWins=[...rows].sort((a,b)=> b.W - a.W || a.name.localeCompare(b.name));
+      const byLoss=[...rows].sort((a,b)=> b.L - a.L || a.name.localeCompare(b.name));
+      document.getElementById('winsList').innerHTML = byWins.map(r=>statRow(r.name, r.logo, r.W, 'w')).join('') || emptyNote();
+      document.getElementById('lossesList').innerHTML = byLoss.map(r=>statRow(r.name, r.logo, r.L, 'l')).join('') || emptyNote();
+    }
+
+    function statRow(name, logo, val, kind){
+      return `<div class="glass fadeIn" style="display:flex; align-items:center; gap:10px; padding:10px; margin-bottom:8px">
+        <img src="${logo}" width="36" height="36" alt="${name}">
+        <div style="flex:1">
+          <div style="font-weight:800">${name}</div>
+          <div class="muted">${kind==='w'?'Fitore':'Humbje'}</div>
+        </div>
+        <div style="font-size:22px; font-weight:900">${val}</div>
+      </div>`;
+    }
+    function emptyNote(){ return '<div class="glass" style="padding:12px">Ende s’ka të dhëna.</div>'; }
+
+    function updateTopStats(){
+      let w=0,l=0;
+      Object.values(table).forEach(t=>{ w+=t.W; l+=t.L; });
+      document.getElementById('winsCount').innerText=w;
+      document.getElementById('lossesCount').innerText=l;
+      if(w>0 || l>0) document.getElementById('topStats').style.display='flex';
+    }
+
+    // ---------------- SHEETS ----------------
+    function openSheet(which){ document.getElementById(which==='wins'?'winsSheet':'lossesSheet').classList.add('open'); }
+    function closeSheet(which){ document.getElementById(which==='wins'?'winsSheet':'lossesSheet').classList.remove('open'); }
+
+    // ---------------- PERSIST ----------------
+    function persistAll(){
+      localStorage.setItem('cl:matches', JSON.stringify(matches));
+      localStorage.setItem('cl:table', JSON.stringify(table));
+    }
+  </script>
+</body>
+</html>
